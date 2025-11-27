@@ -321,7 +321,7 @@ function [results, error] = runTask (taskFcn, name, isAsync, receiveQueue, varar
 		log.info('Task finished');
 	catch err
 		error = err;
-		log.error('Task failed\n%s\nFile: %s\nLine: %d', err.message, err.stack(1).file, err.stack(1).line);
+		log.error('Task failed\n%s\nFile: %s\nLine: %d', err.message, replace(err.stack(1).file, '\', '\\'), err.stack(1).line);
 	end
 end
 
