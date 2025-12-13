@@ -321,7 +321,32 @@ function [results, error] = runTask (taskFcn, name, isAsync, receiveQueue, varar
 		log.info('Task finished');
 	catch err
 		error = err;
-		log.error('Task failed\n%s\nFile: %s\nLine: %d', err.message, replace(err.stack(1).file, '\', '\\'), err.stack(1).line);
+		log.error(errparse(err));
+	end
+end
+
+function str = errparse (err)
+	arguments
+		err(1,1)	MException
+	end
+
+	str = strings(1, length(err.stack));
+	str(1) = "Task failed";
+	str(2) = err.message;
+	for i=1:length(err.stack)-2
+		str(i+2) = sprintf('In: %s at line %d', parseMatlabFileName(err.stack(i).file), err.stack(i).line);
+	end
+	str = join(str, newline);
+end
+
+function name = parseMatlabFileName (file)
+	[p, f] = fileparts(string(file));
+	p = split(p, filesep);
+	j = find(startsWith(p, "+"), 1);
+	if isempty(j)
+		name = f;
+	else
+		name = join([extractAfter(p(j:end), 1); f], ".");
 	end
 end
 
