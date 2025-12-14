@@ -23,7 +23,7 @@ classdef task < async.core.future
 		Log(:,1)		log.message
 	end
 
-	properties (Access = protected)
+	properties (GetAccess = {?async.core.task, ?async.pool}, SetAccess = protected)
 		taskFunction(1,1)	function_handle = @noop
 		taskArguments(1,:)	cell = {}
 	end
@@ -34,9 +34,7 @@ classdef task < async.core.future
 
 	properties (Access = private, Transient)
 		future
-		receiveQueue		parallel.pool.DataQueue
 		sendQueue			parallel.pool.PollableDataQueue
-		dataListener		event.listener
 	end
 
 	events (ListenAccess = public, NotifyAccess = private)
@@ -236,14 +234,19 @@ classdef task < async.core.future
 
 	methods (Access = private)
 		function startTask (this)
-			pool = scheduleTask(this.Queue, this);
-			this.receiveQueue = parallel.pool.DataQueue;
-			this.dataListener = afterEach(this.receiveQueue, @this.onMessageReceived);
+			pool = getPool(this.Queue, this);
 			this.State = async.state.Queued;
-			this.future = parfeval(pool.poolHandle, @runTask, 2, this.taskFunction, this.Name, pool.Async, this.receiveQueue, this.taskArguments{:});
-			afterEach(this.future, @this.taskCompleted, 0, 'PassFuture', true);
+			this.future = queueTask(pool, this);
 		end
 
+		function logMessage (this, data)
+			this.Log(end+1) = data;
+			log(this.Queue.Logger, data);
+			notify(this, 'MessageReceived', async.event('Message', data));
+		end
+	end
+
+	methods (Access = ?async.pool)
 		function onMessageReceived (this, data)
 			if isempty(this.sendQueue)
 				this.State = async.state.Running;
@@ -278,12 +281,6 @@ classdef task < async.core.future
 				rejectFuture(this, err);
 			end
 		end
-
-		function logMessage (this, data)
-			this.Log(end+1) = data;
-			log(this.Queue.Logger, data);
-			notify(this, 'MessageReceived', async.event('Message', data));
-		end
 	end
 
 	methods (Access = protected)
@@ -310,47 +307,7 @@ classdef task < async.core.future
 	end
 end
 
-function [results, error] = runTask (taskFcn, name, isAsync, receiveQueue, varargin)
-	channel = async.channel(name, isAsync, receiveQueue);
-	async.logger(name, receiveQueue);
-	log.info('Task started');
-	results = [];
-	error = MException.empty;
-	try
-		results = taskFcn(varargin{:}, channel);
-		log.info('Task finished');
-	catch err
-		error = err;
-		log.error(errparse(err));
-	end
-end
-
-function str = errparse (err)
-	arguments
-		err(1,1)	MException
-	end
-
-	str = strings(1, length(err.stack));
-	str(1) = "Task failed";
-	str(2) = err.message;
-	for i=1:length(err.stack)-2
-		str(i+2) = sprintf('In: %s at line %d', parseMatlabFileName(err.stack(i).file), err.stack(i).line);
-	end
-	str = join(str, newline);
-end
-
-function name = parseMatlabFileName (file)
-	[p, f] = fileparts(string(file));
-	p = split(p, filesep);
-	j = find(startsWith(p, "+"), 1);
-	if isempty(j)
-		name = f;
-	else
-		name = join([extractAfter(p(j:end), 1); f], ".");
-	end
-end
-
-function results = noop (varargin)
+function results = noop (varargin) %#ok<VANUS>
 	results = [];
 end
 

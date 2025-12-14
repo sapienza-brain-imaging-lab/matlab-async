@@ -8,7 +8,7 @@ classdef channel < handle
 		sendQueue		parallel.pool.DataQueue
 	end
 
-	methods (Access = ?async.core.task)
+	methods (Access = ?async.pool)
 		function this = channel (name, async, sendQueue)
 			this.name = name;
 			this.async = async;

@@ -9,6 +9,7 @@ classdef (Sealed) queue < async.core.queue
 		RequestedNumProcesses(1,1)	double {mustBeInteger, mustBeNonnegative} = 0
 		RequestedNumThreads(1,1)	double {mustBeInteger, mustBeNonnegative} = 0
 		LogConsoleOutput(1,1)		logical = false
+		Debug(1,1)					logical = false
 	end
 
 	properties (Access = public, Transient)
@@ -93,9 +94,10 @@ classdef (Sealed) queue < async.core.queue
 			addTask(this, task);
 		end
 
-		function pool = scheduleTask (this, task)
+		function pool = getPool (this, task)
 			assert(any(task == this.Tasks));
 			pool = async.pool.get(...
+				Debug=this.Debug, ...
 				AllowProcesses=task.AllowProcesses && this.AllowProcesses, ...
 				AllowThreads=task.AllowThreads && this.AllowThreads, ...
 				NumProcesses=this.RequestedNumProcesses, ...
