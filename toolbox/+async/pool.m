@@ -150,7 +150,8 @@ classdef (Sealed) pool < async.core.queue
 			if this.Debug
 				channel = async.channel(task.Name, false, receiveQueue);
 				L = log.logger.Current;
-				async.logger(task.Name);
+				debugLogger = async.logger(task.Name);
+				debugLogger.Level = "Debug";
 				dbstop if error
 				results = task.taskFunction(task.taskArguments{:}, channel);
 				dbclear all
