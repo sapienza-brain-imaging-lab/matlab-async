@@ -1,0 +1,34 @@
+name = "Async Toolbox"
+
+[folders]
+path = [
+    "toolbox",
+]
+test = [
+    "test/+test",
+]
+
+[dependencies]
+SimpleLogToolbox = { version = ">=0.2.0", id = "f9ca4b75-8906-43a9-b98c-ff02b79e1235" }
+
+[[package]]
+supported-platforms = [
+    "windows",
+    "linux",
+    "macos",
+    "matlabonline"
+]
+release-compatibility = ">=24.2.*"
+use-license-bsd = false
+output-folder = "release"
+output-file-name = "matlab-async.mltbx"
+provider.organization = "Sapienza University"
+provider.name = "Gaspare Galati"
+provider.email = "gaspare.galati@uniroma1.it"
+name = "AsyncToolbox"
+description = "Run MATLAB functions in the background, follow their progress and combine them"
+display-name = "Async Toolbox"
+summary = "Run functions in the background, follow their progress and combine them"
+package-root = "toolbox"
+version = "0.1.0"
+id = "182af4cf-f57f-4b95-a2fa-1885a30becb9"
