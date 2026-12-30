@@ -138,7 +138,7 @@ classdef task < async.core.future
 				builtin('disp', this);
 			else
 				Name = [this.Name]'; %#ok<PROP>
-				Type = [this.Type]';
+				Type = arrayfun(@(t)string(class(t)), this(:));
 				State = [this.State]';
 				disp(table(Name, Type, State)); %#ok<PROP>
 			end

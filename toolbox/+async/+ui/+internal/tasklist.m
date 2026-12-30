@@ -1,6 +1,10 @@
 classdef (Abstract) tasklist < matlab.ui.componentcontainer.ComponentContainer
 	% This component shows a list of tasks with their name and status and
-	% exposes a callback when a task is selected
+	% fires the TaskSelected event when a task is selected.
+	% The SelectedTask property allows to get/set the selected task.
+	% The elements in the task list must be managed by subclasses by
+	% accessing the tasks protected property and/or by calling the
+	% addTask and removeTask protected methods.
 
 	properties (Access = public, Dependent)
 		SelectedTask	async.core.task {mustBeScalarOrEmpty}
@@ -8,6 +12,10 @@ classdef (Abstract) tasklist < matlab.ui.componentcontainer.ComponentContainer
 
 	properties (Access = protected, Dependent)
 		tasks(:,1)		async.core.task = async.task.empty
+	end
+
+	properties (Access = private, Transient, NonCopyable)
+		grid		
 	end
 
 	properties (Access = private, Transient, NonCopyable)
@@ -23,18 +31,24 @@ classdef (Abstract) tasklist < matlab.ui.componentcontainer.ComponentContainer
 
 	methods (Access = protected)
 		function setup (this)
-			grid = uigridlayout(this, ...
+			this.grid = uigridlayout(this, ...
 				Padding=0, ColumnWidth={'1x'}, RowHeight={'1x'});
-			this.taskTable = uitable(grid, ...
+			this.taskTable = uitable(this.grid, ...
 				Data=table(string.empty, string.empty, VariableNames=["Task","State"]), ...
 				ColumnWidth={'auto',85}, ...
 				Multiselect="off", ...
 				SelectionType="row", ...
 				SelectionChangedFcn=@this.onTaskSelected);
-			ui.util.syncBackgroundColor([this, grid, this.taskTable]);
+			async.ui.internal.syncBackgroundColor([this, this.grid, this.taskTable]);
 		end
 
 		function update (~)
+		end
+	end
+
+	methods (Access = protected, Sealed)
+		function setVisible (this, flag)
+			this.grid.Visible = flag;
 		end
 	end
 

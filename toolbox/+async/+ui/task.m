@@ -19,7 +19,7 @@ classdef task < matlab.ui.componentcontainer.ComponentContainer & async.ui.inter
 			logTab = uitab(this.tabgroup, Title="Log");
 			logTabGrid = uigridlayout(logTab, ColumnWidth={'1x'}, RowHeight={'1x'});
 			this.log = async.ui.task.log(logTabGrid, ShowSource=false);
-			ui.util.syncBackgroundColor([this, this.grid, this.tabgroup, logTab, logTabGrid]);
+			async.ui.internal.syncBackgroundColor([this, this.grid, this.tabgroup, logTab, logTabGrid]);
 		end
 
 		function update (~)
@@ -55,7 +55,7 @@ classdef task < matlab.ui.componentcontainer.ComponentContainer & async.ui.inter
 				this.outputTab = uitab(this.tabgroup, Title="Outputs");
 				outputTabGrid = uigridlayout(this.outputTab, ColumnWidth={'1x'}, RowHeight={'1x'});
 				this.outputs = async.ui.task.params("output", outputTabGrid);
-				ui.util.syncBackgroundColor([this.inputTab, inputTabGrid, this.outputTab, outputTabGrid]);
+				async.ui.internal.syncBackgroundColor([this.inputTab, inputTabGrid, this.outputTab, outputTabGrid]);
 			end
 		end
 

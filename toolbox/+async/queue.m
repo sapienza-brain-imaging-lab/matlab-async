@@ -1,8 +1,4 @@
 classdef (Sealed) queue < async.core.queue
-	properties (GetAccess = public, SetAccess = private, Transient)
-		State(1,1)					async.state = async.state.Idle
-	end
-
 	properties (Access = public)
 		AllowProcesses(1,1)			logical = true
 		AllowThreads(1,1)			logical = true
@@ -14,10 +10,6 @@ classdef (Sealed) queue < async.core.queue
 
 	properties (Access = public, Transient)
 		Logger(1,1)					log.logger = log.logger.Current
-	end
-
-	events (ListenAccess = public, NotifyAccess = private)
-		QueueStateChanged
 	end
 
 	methods (Access = public, Static)
@@ -55,11 +47,9 @@ classdef (Sealed) queue < async.core.queue
 				this(1,1)		async.queue
 			end
 
-			while true
-				s = [this.Tasks.State];
-				s = s > async.state.Waiting & s < async.state.Finished;
-				if ~any(s), return; end
-				wait(this.Tasks(s));
+			% Waiting for the futures could prevent the callbacks from changing the state
+			while this.State == async.state.Running
+				pause(0.1);
 			end
 		end
 
@@ -102,36 +92,6 @@ classdef (Sealed) queue < async.core.queue
 				AllowThreads=task.AllowThreads && this.AllowThreads, ...
 				NumProcesses=this.RequestedNumProcesses, ...
 				NumThreads=this.RequestedNumThreads);
-			addTask(pool, task);
-		end
-	end
-
-	methods (Access = protected)
-		function taskStateChanged (this, task)
-			changed = checkStateChanged(this);
-			taskStateChanged@async.core.queue(this, task);
-			if changed
-				notify(this, 'QueueStateChanged', async.event('Queue', this, 'State', this.State));
-			end
-		end
-	end
-
-	methods (Access = private)
-		function changed = checkStateChanged (this)
-			s = [this.Tasks.State];
-			if isempty(s) || all(s == async.state.Idle)
-				s = async.state.Idle;
-			elseif any(s > async.state.Waiting & s < async.state.Finished)
-				s = async.state.Running;
-			elseif any(s == async.state.Failed)
-				s = async.state.Failed;
-			elseif any(s == async.state.Cancelled)
-				s = async.state.Cancelled;
-			else
-				s = async.state.Finished;
-			end
-			changed = s ~= this.State;
-			this.State = s;
 		end
 	end
 end

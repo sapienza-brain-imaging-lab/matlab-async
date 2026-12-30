@@ -52,11 +52,11 @@ classdef node < async.core.task
 		end
 
 		function L = get.InputLinks (this)
-			L = [this.Inputs.Links];
+			L = [async.node.link.empty, this.Inputs.Links];
 		end
 
 		function L = get.OutputLinks (this)
-			L = [this.Outputs.Links];
+			L = [async.node.link.empty, this.Outputs.Links];
 		end
 	end
 
@@ -87,7 +87,7 @@ classdef node < async.core.task
 
 			f = false(length(other), length(this));
 			for i=1:length(this)
-				for j=length(other)
+				for j=1:length(other)
 					f(j,i) = nodeDependsOn(this(i), other(j));
 				end
 			end

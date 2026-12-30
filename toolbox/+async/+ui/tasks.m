@@ -43,7 +43,7 @@ classdef tasks < matlab.ui.componentcontainer.ComponentContainer
 				Padding=0, ColumnWidth={350, '1x'}, RowHeight={'1x'});
 			this.taskList = async.ui.task.list(grid);
 			this.taskPanel = async.ui.task(grid);
-			ui.util.syncBackgroundColor([this, grid]);
+			async.ui.internal.syncBackgroundColor([this, grid]);
 			addlistener(this.taskList, 'TaskSelected', @this.selectTask);
 		end
 

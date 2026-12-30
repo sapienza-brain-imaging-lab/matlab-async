@@ -18,7 +18,7 @@ classdef state < matlab.ui.componentcontainer.ComponentContainer
 			grid = uigridlayout(this, ...
 				Padding=0, ColumnWidth={'1x'}, RowHeight={'1x'});
 			this.image = uiimage(this.State, grid);
-			ui.util.syncBackgroundColor([this, grid, this.image]);
+			async.ui.internal.syncBackgroundColor([this, grid, this.image]);
 		end
 
 		function update (this)

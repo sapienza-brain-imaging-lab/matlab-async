@@ -22,7 +22,7 @@ classdef params < matlab.ui.componentcontainer.ComponentContainer & async.ui.int
 			this.paramTable = uitable(this.grid, Data=table(string.empty,string.empty, VariableNames=["Name","Value"]), ...
 				SelectionType="row");
 			addStyle(this.paramTable, uistyle(Interpreter="html"));
-			ui.util.syncBackgroundColor([this, this.grid, this.paramTable]);
+			async.ui.internal.syncBackgroundColor([this, this.grid, this.paramTable]);
 		end
 
 		function update (~)

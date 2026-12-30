@@ -1,7 +1,7 @@
 %% FUTURE Abstract Base Class for Asynchronous Operations
 
 classdef (Abstract) future < handle & matlab.mixin.Heterogeneous
-	properties (GetAccess = public, SetAccess = protected, SetObservable)
+	properties (GetAccess = public, SetAccess = protected, AbortSet, SetObservable)
 		State(1,1)  async.state = async.state.Idle
 	end
 
@@ -61,11 +61,13 @@ classdef (Abstract) future < handle & matlab.mixin.Heterogeneous
 
 			if nargin == 2 && isa(fcn, 'async.core.task')
 				fcn = @(~)fcn;
+			elseif ~isempty(arg)
+				fcn = @(result)fcn(result, arg{:});
 			end
 
 			promise = async.promise.empty;
 			for i=1:length(this)
-				promise(i) = async.promise(this(i), true, fcn, arg{:});
+				promise(i) = async.promise(this(i), true, fcn);
 			end
 		end
 
@@ -87,11 +89,13 @@ classdef (Abstract) future < handle & matlab.mixin.Heterogeneous
 
 			if nargin == 2 && isa(fcn, 'async.core.task')
 				fcn = @(~)fcn;
+			elseif ~isempty(arg)
+				fcn = @(result)fcn(result, arg{:});
 			end
 
 			promise = async.promise.empty;
 			for i=1:length(this)
-				promise(i) = async.promise(this(i), false, fcn, arg{:});
+				promise(i) = async.promise(this(i), false, fcn);
 			end
 		end
 

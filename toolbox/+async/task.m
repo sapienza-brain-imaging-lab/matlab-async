@@ -78,7 +78,7 @@ classdef (Sealed) task < async.core.task
 
 			f = false(length(other), length(this));
 			for i=1:length(this)
-				for j=length(other)
+				for j=1:length(other)
 					f(j,i) = taskDependsOn(this(i), other(j));
 				end
 			end
@@ -92,7 +92,7 @@ classdef (Sealed) task < async.core.task
 
 			this = this([this.State] == async.state.Idle);
 			for i=1:length(this)
-				for j=length(other)
+				for j=1:length(other)
 					if ~taskDependsOn(this(i), other(j)) && ~taskDependsOn(other(j), this(i))
 						this(i).DependsOn(end+1) = other(j);
 						other(j).Dependents(end+1) = this(i);
@@ -111,7 +111,7 @@ classdef (Sealed) task < async.core.task
 					f = true;
 					return;
 				end
-				p = [p.DependsOn];
+				p = cat(1, p.DependsOn);
 			end
 			f = false;
 		end

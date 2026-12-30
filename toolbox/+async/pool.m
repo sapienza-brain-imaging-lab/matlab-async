@@ -10,7 +10,7 @@ classdef (Sealed) pool < async.core.queue
 	end
 
 	properties (GetAccess = ?async.core.task, SetAccess = private, Transient)
-		poolHandle			= []
+		poolHandle			= parallel.Pool.empty
 	end
 
 	properties (GetAccess = private, SetAccess = immutable)
@@ -70,8 +70,7 @@ classdef (Sealed) pool < async.core.queue
 			persistent currentProcessPool
 			if isempty(currentProcessPool) || ~isvalid(currentProcessPool)
 				if async.pool.ProcessSupport
-					pool = createProcessPool(arg.NumProcesses);
-					currentProcessPool = async.pool("process", pool, arg.NumProcesses);
+					currentProcessPool = async.pool("Process pool", "process", arg.NumProcesses);
 				else
 					error("Process-backed async execution requires MATLAB Parallel Toolbox.");
 				end
@@ -87,8 +86,7 @@ classdef (Sealed) pool < async.core.queue
 			persistent currentThreadPool
 			if isempty(currentThreadPool) || ~isvalid(currentThreadPool)
 				if async.pool.ThreadSupport
-					pool = createThreadPool(arg.NumThreads);
-					currentThreadPool = async.pool("thread", pool, arg.NumThreads);
+					currentThreadPool = async.pool("Thread pool", "thread", arg.NumThreads);
 				else
 					error("Thread-based async execution requires MATLAB R2021b or newer.");
 				end
@@ -100,7 +98,7 @@ classdef (Sealed) pool < async.core.queue
 			persistent currentDeferredPool
 			if isempty(currentDeferredPool) || ~isvalid(currentDeferredPool)
 				if async.pool.DeferredSupport
-					currentDeferredPool = async.pool("deferred", parallel.Pool.empty, 1);
+					currentDeferredPool = async.pool("Deferred queue", "deferred", 1);
 				else
 					error("Deferred execution requires MATLAB R2021b or newer.");
 				end
@@ -111,30 +109,56 @@ classdef (Sealed) pool < async.core.queue
 		function pool = DebugPool
 			persistent currentDebugPool
 			if isempty(currentDebugPool) || ~isvalid(currentDebugPool)
-				currentDebugPool = async.pool("debug", parallel.Pool.empty, 1);
+				currentDebugPool = async.pool("Debug Queue", "debug", 1);
 			end
 			pool = currentDebugPool;
 		end
 	end
 
 	methods (Access = private)
-		function this = pool (mode, pool, numWorkers)
+		function this = pool (name, mode, numWorkers)
+			this = this@async.core.queue(name);
 			this.Mode = mode;
 			this.Async = any(mode == ["process", "thread"]);
 			this.Debug = mode == "debug";
-			this.poolHandle = pool;
 			this.desiredNumWorkers = numWorkers;
 		end
 	end
 
 	methods
 		function n = get.NumWorkers (this)
-			if isempty(this.poolHandle)
-				n = 1;
-			elseif isvalid(this.poolHandle)
+			if this.Async
+				startQueue(this);
 				n = this.poolHandle.NumWorkers;
 			else
-				n = 0;
+				n = 1;
+			end
+		end
+
+		function [varargout] = ui (this, arg)
+			arguments
+				this(1,1)		async.core.queue
+				arg.Title(1,1)	string = this.Name
+			end
+
+			[this.fig, component] = async.ui.internal.makeFigure(this.fig, arg.Title, @(parent)async.ui.queue(parent, Queue=this));
+			if ~isappdata(component, 'Pool')
+				setappdata(component, 'Pool', listener(this, 'ObjectBeingDestroyed', @(~, ~)onPoolDestroyed(this, component)));
+			end
+			if nargout
+				varargout{1} = this.fig;
+			end
+
+			function onPoolDestroyed (this, component)
+				that = async.pool.get(...
+					Debug = this.Debug, ...
+					AllowProcesses = this.Mode =="process", ...
+					AllowThreads = this.Mode == "thread", ...
+					NumProcesses = this.desiredNumWorkers, ...
+					NumThreads = this.desiredNumWorkers);
+				that.fig = this.fig;
+				component.Queue = that;
+				setappdata(component, 'Pool', listener(that, 'ObjectBeingDestroyed', @(~, ~)onPoolDestroyed(that, component)));
 			end
 		end
 	end
@@ -154,7 +178,6 @@ classdef (Sealed) pool < async.core.queue
 				debugLogger.Level = "Debug";
 				dbstop if error
 				results = task.taskFunction(task.taskArguments{:}, channel);
-				dbclear all
 				log.logger.setCurrent(L);
 				future = parfeval(this.poolHandle, @runEmptyTask, 2, results);
 			else
@@ -177,14 +200,22 @@ classdef (Sealed) pool < async.core.queue
 
 	methods (Access = private)
 		function startQueue (this)
-			if this.NumWorkers == 0
+			if this.Async && (isempty(this.poolHandle) || this.poolHandle.NumWorkers == 0)
 				% Pool has been shut down, start a new one
 				if this.Mode == "process"
 					this.poolHandle = createProcessPool(this.desiredNumWorkers);
 				else
 					this.poolHandle = createThreadPool(this.desiredNumWorkers);
 				end
+				addlistener(this.poolHandle, 'ObjectBeingDestroyed', @this.onDeletePool);
+				this.State = async.state.Idle;
 			end
+		end
+
+		function onDeletePool (this, ~, ~)
+			this.poolHandle(:) = [];
+			cancelAll(this);
+			this.State = async.state.Cancelled;
 		end
 	end
 end
@@ -228,31 +259,6 @@ function [results, error] = runAsyncTask (taskFcn, name, isAsync, receiveQueue, 
 		log.info('Task finished');
 	catch err
 		error = err;
-		log.error(errparse(err));
-	end
-end
-
-function str = errparse (err)
-	arguments
-		err(1,1)	MException
-	end
-
-	str = strings(1, length(err.stack));
-	str(1) = "Task failed";
-	str(2) = err.message;
-	for i=1:length(err.stack)-2
-		str(i+2) = sprintf('In: %s at line %d', parseMatlabFileName(err.stack(i).file), err.stack(i).line);
-	end
-	str = join(str, newline);
-end
-
-function name = parseMatlabFileName (file)
-	[p, f] = fileparts(string(file));
-	p = split(p, filesep);
-	j = find(startsWith(p, "+"), 1);
-	if isempty(j)
-		name = f;
-	else
-		name = join([extractAfter(p(j:end), 1); f], ".");
+		log.error(err, "Task failed");
 	end
 end

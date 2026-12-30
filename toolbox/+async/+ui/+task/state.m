@@ -1,5 +1,6 @@
 classdef state < matlab.ui.componentcontainer.ComponentContainer & async.ui.internal.task
 	properties (Access = private, Transient, NonCopyable)
+		grid			matlab.ui.container.GridLayout
 		name			matlab.ui.control.Label
 		stateText		matlab.ui.control.Label
 		stateImage		async.ui.internal.state
@@ -8,13 +9,13 @@ classdef state < matlab.ui.componentcontainer.ComponentContainer & async.ui.inte
 
 	methods (Access = protected)
 		function setup (this)
-			grid = uigridlayout(this, ...
+			this.grid = uigridlayout(this, ...
 				Padding=0, ColumnWidth={'1x',85,20,65}, RowHeight={'1x'});
-			this.name = uilabel(grid, Text="");
-			this.stateText = uilabel(grid, Text="");
-			this.stateImage = async.ui.internal.state(grid);
-			this.cancel = uibutton(grid, Text="Cancel", Enable=false);
-			ui.util.syncBackgroundColor([this, grid, ...
+			this.name = uilabel(this.grid, Text="");
+			this.stateText = uilabel(this.grid, Text="");
+			this.stateImage = async.ui.internal.state(this.grid);
+			this.cancel = uibutton(this.grid, Text="Cancel", Enable=false);
+			async.ui.internal.syncBackgroundColor([this, this.grid, ...
 				this.name, this.stateText, this.stateImage]);
 		end
 
@@ -22,19 +23,13 @@ classdef state < matlab.ui.componentcontainer.ComponentContainer & async.ui.inte
 		end
 
 		function onTaskCleared (this, ~)
-			this.name.Visible = false;
-			this.stateText.Visible = false;
-			this.stateImage.Visible = false;
-			this.cancel.Visible = false;
+			this.grid.Visible = false;
 		end
 
 		function listeners = onTaskSet (this, task)
 			this.name.Text = "Task: " + task.Name;
-			this.name.Visible = true;
-			this.stateText.Visible = true;
-			this.stateImage.Visible = true;
-			this.cancel.Visible = true;
 			this.cancel.ButtonPushedFcn = @(~,~)this.Task.cancel;
+			this.grid.Visible = true;
 			listeners = listener(task, 'State', 'PostSet', @this.taskStateChanged);
 			taskStateChanged(this);
 		end

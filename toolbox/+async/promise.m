@@ -111,18 +111,20 @@ classdef (Sealed) promise < async.core.future
             elseif isscalar(promise)
                 this = promise;
             else
-                this = async.promise(@anyPromise, promise);
+                this = async.promise(@anyPromise);
             end
 
-            function P = anyPromise(resolve, reject, promise)
+            function anyPromise(resolve, reject)
                 P = promise.then(@afterEach);
                 P = P.catcherr(@afterError);
 
-                function afterEach(results)
+                function out = afterEach(results)
+                    out = [];
                     resolve(results);
                 end
 
-                function afterError(error)
+                function out = afterError(error)
+                    out = [];
                     reject(error);
                 end
             end
@@ -139,10 +141,10 @@ classdef (Sealed) promise < async.core.future
             elseif isscalar(promise)
                 this = promise;
             else
-                this = async.promise(@allPromises, promise);
+                this = async.promise(@allPromises);
             end
 
-            function P = allPromises(resolve, reject, promise)
+            function allPromises(resolve, reject)
                 flag = false(size(promise));
                 results = cell(size(promise));
                 P = async.promise.empty;
@@ -151,7 +153,8 @@ classdef (Sealed) promise < async.core.future
                     P(i) = P(i).catcherr(@afterError);
                 end
 
-                function afterEach(promResults, idx)
+                function out = afterEach(promResults, idx)
+                    out = [];
                     flag(idx) = true;
                     results{idx} = promResults;
                     if all(flag)
@@ -159,7 +162,8 @@ classdef (Sealed) promise < async.core.future
                     end
                 end
 
-                function afterError(error)
+                function out = afterError(error)
+                    out = [];
                     reject(error);
                 end
             end
